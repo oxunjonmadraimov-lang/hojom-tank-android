@@ -1,14 +1,15 @@
-# Höjom Tank for iPhone
+# Höjom Tank — iOS
 
-Native SwiftUI + SpriteKit iOS implementation of the top-down tank game.
+Native iPhone game prototype built with Swift and SpriteKit.
+
+## Gameplay
+- Landscape, top-down tank arena with a dimensional visual style
+- Separate movement and fire touch controls; multi-touch is supported
+- Continuous rapid fire, enemy tanks, score, lives and five stages
 
 ## Build
-The GitHub Actions workflow builds an unsigned iOS Simulator app on a hosted macOS runner. This is a simulator build for validation, not an installable iPhone IPA.
+Open `HojomTank.xcodeproj` in Xcode on macOS, choose an iPhone simulator or connected iPhone, then Run. Select your own signing Team in the target's Signing & Capabilities settings.
 
-To install on a physical iPhone or distribute with TestFlight, the app must be signed with an Apple Developer team. A Mac is not required for the hosted simulator build, but signing and distribution still require Apple account setup.
+A Mac with Xcode is required to compile and sign an iOS app. A free Apple ID can be used for limited personal device testing from Xcode. TestFlight and App Store distribution require Apple Developer Program membership.
 
-## Controls
-- Use the lower-left directional pad to move.
-- Hold OTISH to fire continuously.
-- Player fire interval is 0.12 seconds.
-- Five stages, three lives, and score tracking.
+This repository contains source code; it is not yet a signed IPA or App Store release.
