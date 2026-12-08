@@ -1,0 +1,20 @@
+name: HojomTank
+options:
+  bundleIdPrefix: uz.oxunjon
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  HojomTank:
+    type: application
+    platform: iOS
+    sources:
+      - HojomTank
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uz.oxunjon.hojomtank
+        PRODUCT_NAME: Höjom Tank
+        INFOPLIST_KEY_CFBundleDisplayName: Höjom Tank
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
