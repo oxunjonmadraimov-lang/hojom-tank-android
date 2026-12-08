@@ -219,7 +219,7 @@ class GameView(activity: Activity) : View(activity) {
             3 -> { player.x -= speed; player.dir = 3 }
         }
         player.x = player.x.coerceIn(25f,w-25f); player.y = player.y.coerceIn(75f,h-35f)
-        if (firing && now-player.cooldown > 350) {
+        if (firing && now-player.cooldown > 120) {
             shoot(player, false); player.cooldown = now
         }
         enemies.forEach { e ->
@@ -250,7 +250,7 @@ class GameView(activity: Activity) : View(activity) {
 
     private fun shoot(t: Tank, enemy: Boolean) {
         val a=t.dir*PI.toFloat()/2f-PI.toFloat()/2f
-        bullets.add(Bullet(t.x+cos(a)*27f,t.y+sin(a)*27f,cos(a)*8f,sin(a)*8f,enemy))
+        bullets.add(Bullet(t.x+cos(a)*27f,t.y+sin(a)*27f,cos(a)*10f,sin(a)*10f,enemy))
     }
 
     private fun updatePointer(id: Int, x: Float, y: Float) {
