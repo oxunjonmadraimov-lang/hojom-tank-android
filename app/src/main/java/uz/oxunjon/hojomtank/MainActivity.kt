@@ -35,6 +35,8 @@ class GameView(activity: Activity) : View(activity) {
     private var last = System.currentTimeMillis()
     private var moveDir = -1
     private var firing = false
+    private var movePointerId = -1
+    private var firePointerId = -1
     private var w = 0f
     private var h = 0f
 
@@ -101,13 +103,13 @@ class GameView(activity: Activity) : View(activity) {
     private fun drawControls(c: Canvas) {
         val cy = h - 75f
         p.color = 0x66888888.toInt()
-        c.drawCircle(72f, cy, 34f, p); c.drawCircle(152f, cy, 34f, p)
-        c.drawCircle(112f, cy-39f, 34f, p); c.drawCircle(112f, cy+39f, 34f, p)
-        p.color = Color.WHITE; p.textSize = 24f
-        c.drawText("‹", 60f, cy+9f, p); c.drawText("›", 141f, cy+9f, p)
-        c.drawText("▲", 96f, cy-30f, p); c.drawText("▼", 96f, cy+49f, p)
-        p.color = 0xAAE53935.toInt(); c.drawCircle(w-82f, cy, 48f, p)
-        p.color = Color.WHITE; p.textSize = 18f; c.drawText("OTISH", w-111f, cy+6f, p)
+        c.drawCircle(72f, cy, 42f, p); c.drawCircle(152f, cy, 42f, p)
+        c.drawCircle(112f, cy-45f, 42f, p); c.drawCircle(112f, cy+45f, 42f, p)
+        p.color = Color.WHITE; p.textSize = 30f
+        c.drawText("‹", 58f, cy+11f, p); c.drawText("›", 139f, cy+11f, p)
+        c.drawText("▲", 91f, cy-31f, p); c.drawText("▼", 91f, cy+56f, p)
+        p.color = 0xAAE53935.toInt(); c.drawCircle(w-86f, cy, 56f, p)
+        p.color = Color.WHITE; p.textSize = 21f; c.drawText("OTISH", w-121f, cy+7f, p)
     }
 
     private fun updateGame() {
@@ -155,20 +157,39 @@ class GameView(activity: Activity) : View(activity) {
         bullets.add(Bullet(t.x+cos(a)*27f,t.y+sin(a)*27f,cos(a)*8f,sin(a)*8f,enemy))
     }
 
+    private fun updatePointer(id: Int, x: Float, y: Float) {
+        val cy = h - 75f
+        if (id == firePointerId) firing = x > w - 155f && abs(y - cy) < 85f
+        if (id == movePointerId && x < 235f && y > h - 195f) {
+            moveDir = when { y < cy - 24f -> 0; y > cy + 24f -> 2; x < 112f -> 3; else -> 1 }
+        }
+    }
+
+    private fun releasePointer(id: Int) {
+        if (id == movePointerId) { movePointerId = -1; moveDir = -1 }
+        if (id == firePointerId) { firePointerId = -1; firing = false }
+    }
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        val x=e.x; val y=e.y; val cy=h-75f
-        if(e.action==MotionEvent.ACTION_UP) { moveDir=-1; firing=false; return true }
-        if(e.action==MotionEvent.ACTION_DOWN || e.action==MotionEvent.ACTION_MOVE) {
-            if(paused || lost || won) { paused=false; lost=false; won=false; score=0; level=1; player.hp=3; resetLevel(); return true }
-            if(x>w-145f && abs(y-cy)<70f) { firing=true; return true }
-            if(x<210f && y>h-170f) {
-                moveDir = when {
-                    y<cy-20 -> 0
-                    y>cy+20 -> 2
-                    x<95 -> 3
-                    else -> 1
+        val index = e.actionIndex
+        val id = e.getPointerId(index)
+        val x = e.getX(index)
+        val y = e.getY(index)
+        val cy = h - 75f
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                if (paused || lost || won) {
+                    paused = false; lost = false; won = false; score = 0; level = 1; player.hp = 3; resetLevel(); return true
                 }
-            } else if(x>w-145f && y<85f) paused=true
+                if (x > w - 155f && abs(y - cy) < 85f) { firePointerId = id; firing = true }
+                else if (x < 235f && y > h - 195f) { movePointerId = id; updatePointer(id, x, y) }
+                else if (x > w - 145f && y < 85f) paused = true
+            }
+            MotionEvent.ACTION_MOVE -> { for (i in 0 until e.pointerCount) updatePointer(e.getPointerId(i), e.getX(i), e.getY(i)) }
+            MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                releasePointer(id)
+                if (e.actionMasked == MotionEvent.ACTION_CANCEL) { movePointerId = -1; firePointerId = -1; moveDir = -1; firing = false }
+            }
         }
         return true
     }
