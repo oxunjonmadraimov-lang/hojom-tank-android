@@ -1,0 +1,51 @@
+name: iOS Simulator Build
+
+on:
+  push:
+    branches:
+      - ios-version
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hojom-tank-ios-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build iOS Simulator App
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: List project schemes
+        run: xcodebuild -list -project ios/HojomTank.xcodeproj
+
+      - name: Build iOS simulator app
+        run: |
+          xcodebuild \
+            -project ios/HojomTank.xcodeproj \
+            -scheme HojomTank \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hojom-Tank-iOS-Simulator
+          path: build/Build/Products/Debug-iphonesimulator/HojomTank.app
+          if-no-files-found: error
+          retention-days: 14
