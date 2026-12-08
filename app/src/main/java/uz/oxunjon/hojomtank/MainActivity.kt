@@ -8,6 +8,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import kotlin.math.*
 
 class MainActivity : Activity() {
@@ -63,19 +65,47 @@ class GameView(activity: Activity) : View(activity) {
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
         if (w == 0f || h == 0f) return
-        c.drawColor(Color.rgb(28, 47, 43))
-        p.color = Color.rgb(39, 67, 56); p.style = Paint.Style.FILL
+        // Dark arena floor with subtle tile depth and edge shading
+        c.drawColor(Color.rgb(19, 35, 32))
+        p.style = Paint.Style.FILL
         val tile = 42f
         var yy = 0f
-        while (yy < h) { var xx = 0f; while (xx < w) { c.drawRect(xx, yy, xx+tile-2, yy+tile-2, p); xx += tile }; yy += tile }
+        while (yy < h) {
+            var xx = 0f
+            while (xx < w) {
+                p.color = if (((xx / tile).toInt() + (yy / tile).toInt()) % 2 == 0) Color.rgb(43, 70, 57) else Color.rgb(37, 62, 52)
+                c.drawRect(xx, yy, xx + tile - 1, yy + tile - 1, p)
+                p.color = 0x183D2110
+                c.drawLine(xx, yy + tile - 1, xx + tile, yy + tile - 1, p)
+                xx += tile
+            }
+            yy += tile
+        }
+        // Raised 3D-style brick obstacles
         for (wall in walls) {
-            p.color = Color.rgb(168, 104, 55); c.drawRoundRect(wall, 4f, 4f, p)
-            p.color = Color.rgb(215, 155, 91); p.style = Paint.Style.STROKE; p.strokeWidth = 3f
-            c.drawLine(wall.left+3, wall.top+wall.height()/2, wall.right-3, wall.top+wall.height()/2, p); p.style = Paint.Style.FILL
+            p.setShadowLayer(8f, 3f, 7f, 0x99000000.toInt())
+            p.color = Color.rgb(91, 54, 34)
+            c.drawRoundRect(RectF(wall.left + 3f, wall.top + 7f, wall.right + 7f, wall.bottom + 11f), 5f, 5f, p)
+            p.clearShadowLayer()
+            p.color = Color.rgb(112, 65, 38)
+            c.drawRect(wall.left, wall.top + 6f, wall.right, wall.bottom + 6f, p)
+            p.shader = LinearGradient(wall.left, wall.top, wall.left, wall.bottom, Color.rgb(244, 180, 105), Color.rgb(145, 82, 43), Shader.TileMode.CLAMP)
+            c.drawRoundRect(wall, 5f, 5f, p)
+            p.shader = null
+            p.color = 0x99FFF0C2.toInt()
+            p.strokeWidth = 2f
+            c.drawLine(wall.left + 5f, wall.top + 3f, wall.right - 5f, wall.top + 3f, p)
+            p.color = 0x884A2818.toInt()
+            c.drawLine(wall.left + 5f, wall.bottom - 4f, wall.right - 5f, wall.bottom - 4f, p)
         }
         drawTank(c, player, Color.rgb(63, 190, 91), true)
         enemies.forEach { drawTank(c, it, Color.rgb(220, 70, 60), false) }
-        bullets.forEach { b -> p.color = if (b.enemy) Color.YELLOW else Color.WHITE; c.drawCircle(b.x, b.y, 5f, p) }
+        bullets.forEach { b ->
+            p.setShadowLayer(12f, 0f, 0f, if (b.enemy) Color.RED else Color.CYAN)
+            p.color = if (b.enemy) Color.rgb(255, 190, 45) else Color.WHITE
+            c.drawCircle(b.x, b.y, 5.5f, p)
+            p.clearShadowLayer()
+        }
         p.color = Color.WHITE; p.textSize = 24f; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
         c.drawText("HÖJOM TANK", 22f, 32f, p)
         p.textSize = 19f; c.drawText("BALL: $score     HAYOT: ${player.hp}     BOSQICH: $level", 22f, 59f, p)
@@ -92,23 +122,89 @@ class GameView(activity: Activity) : View(activity) {
     }
 
     private fun drawTank(c: Canvas, t: Tank, color: Int, isPlayer: Boolean) {
-        c.save(); c.translate(t.x, t.y); c.rotate(t.dir * 90f)
-        p.color = Color.DKGRAY; c.drawRoundRect(-19f,-16f,19f,16f,5f,5f,p)
-        p.color = color; c.drawRoundRect(-14f,-12f,14f,12f,4f,4f,p)
-        p.color = Color.rgb(35,40,35); c.drawCircle(0f,0f,7f,p)
-        p.color = Color.LTGRAY; c.drawRect(-3f,-27f,3f,2f,p)
+        c.save()
+        c.translate(t.x, t.y)
+        c.rotate(t.dir * 90f)
+
+        // Ground shadow and heavy dark tracks
+        p.setShadowLayer(9f, 3f, 6f, 0xCC000000.toInt())
+        p.color = Color.rgb(10, 15, 14)
+        c.drawRoundRect(-21f, -18f, 21f, 18f, 6f, 6f, p)
+        p.clearShadowLayer()
+        p.color = Color.rgb(26, 31, 30)
+        c.drawRoundRect(-20f, -17f, -12f, 17f, 3f, 3f, p)
+        c.drawRoundRect(12f, -17f, 20f, 17f, 3f, 3f, p)
+        // Track rollers and tread marks
+        p.color = Color.rgb(105, 111, 105)
+        for (yy in -12..12 step 8) {
+            c.drawCircle(-16f, yy.toFloat(), 2.3f, p)
+            c.drawCircle(16f, yy.toFloat(), 2.3f, p)
+        }
+        p.color = Color.rgb(65, 70, 64)
+        for (yy in -13..13 step 5) {
+            c.drawLine(-19f, yy.toFloat(), -13f, yy.toFloat(), p)
+            c.drawLine(13f, yy.toFloat(), 19f, yy.toFloat(), p)
+        }
+
+        // Raised hull with metallic gradient and bright upper edge
+        p.shader = LinearGradient(-12f, -13f, 13f, 13f, lighten(color, 55), color, Shader.TileMode.CLAMP)
+        c.drawRoundRect(-13f, -13f, 13f, 13f, 4f, 4f, p)
+        p.shader = null
+        p.color = 0xAAFFFFFF.toInt()
+        p.strokeWidth = 1.5f
+        c.drawLine(-9f, -11f, 8f, -11f, p)
+        p.color = 0x88000000.toInt()
+        c.drawLine(-9f, 11f, 9f, 11f, p)
+
+        // Turret dome and steel cannon
+        p.setShadowLayer(3f, 1f, 2f, 0x99000000.toInt())
+        p.shader = LinearGradient(-7f, -8f, 8f, 9f, lighten(color, 75), darken(color, 35), Shader.TileMode.CLAMP)
+        c.drawCircle(0f, 0f, 7.5f, p)
+        p.shader = null
+        p.clearShadowLayer()
+        p.color = Color.rgb(42, 48, 47)
+        c.drawRoundRect(-3.2f, -29f, 3.2f, 1f, 2f, 2f, p)
+        p.color = Color.rgb(194, 203, 194)
+        c.drawRoundRect(-1.5f, -27f, 1.5f, -3f, 1f, 1f, p)
+        p.color = Color.rgb(235, 240, 230)
+        c.drawLine(-1f, -26f, -1f, -7f, p)
         c.restore()
+    }
+
+    private fun lighten(color: Int, amount: Int): Int {
+        return Color.rgb((Color.red(color) + amount).coerceAtMost(255),
+            (Color.green(color) + amount).coerceAtMost(255),
+            (Color.blue(color) + amount).coerceAtMost(255))
+    }
+
+    private fun darken(color: Int, amount: Int): Int {
+        return Color.rgb((Color.red(color) - amount).coerceAtLeast(0),
+            (Color.green(color) - amount).coerceAtLeast(0),
+            (Color.blue(color) - amount).coerceAtLeast(0))
     }
 
     private fun drawControls(c: Canvas) {
         val cy = h - 75f
-        p.color = 0x66888888.toInt()
+        p.setShadowLayer(7f, 2f, 5f, 0xAA000000.toInt())
+        p.shader = LinearGradient(0f, cy - 48f, 0f, cy + 48f, 0xCC899A9A.toInt(), 0xCC303C40.toInt(), Shader.TileMode.CLAMP)
         c.drawCircle(72f, cy, 42f, p); c.drawCircle(152f, cy, 42f, p)
         c.drawCircle(112f, cy-45f, 42f, p); c.drawCircle(112f, cy+45f, 42f, p)
+        p.shader = null
+        p.clearShadowLayer()
+        p.color = 0x99FFFFFF.toInt()
+        p.style = Paint.Style.STROKE; p.strokeWidth = 2f
+        c.drawCircle(72f, cy, 40f, p); c.drawCircle(152f, cy, 40f, p)
+        c.drawCircle(112f, cy-45f, 40f, p); c.drawCircle(112f, cy+45f, 40f, p)
+        p.style = Paint.Style.FILL
         p.color = Color.WHITE; p.textSize = 30f
         c.drawText("‹", 58f, cy+11f, p); c.drawText("›", 139f, cy+11f, p)
         c.drawText("▲", 91f, cy-31f, p); c.drawText("▼", 91f, cy+56f, p)
-        p.color = 0xAAE53935.toInt(); c.drawCircle(w-86f, cy, 56f, p)
+        p.setShadowLayer(9f, 2f, 6f, 0xCC000000.toInt())
+        p.shader = LinearGradient(0f, cy - 60f, 0f, cy + 60f, Color.rgb(255, 110, 85), Color.rgb(145, 22, 27), Shader.TileMode.CLAMP)
+        c.drawCircle(w-86f, cy, 56f, p)
+        p.shader = null; p.clearShadowLayer()
+        p.color = 0x99FFD9D0.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = 2f
+        c.drawCircle(w-86f, cy, 53f, p); p.style = Paint.Style.FILL
         p.color = Color.WHITE; p.textSize = 21f; c.drawText("OTISH", w-121f, cy+7f, p)
     }
 
