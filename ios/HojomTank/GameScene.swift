@@ -201,7 +201,7 @@ final class GameScene: SKScene {
     }
 
     override func update(_ currentTime: TimeInterval) {
-        let dt = min(currentTime - (lastUpdate == 0 ? currentTime : lastUpdate), 1.0/30.0)
+        let dt = CGFloat(min(currentTime - (lastUpdate == 0 ? currentTime : lastUpdate), 1.0/30.0))
         lastUpdate = currentTime
         guard !ended else { return }
 

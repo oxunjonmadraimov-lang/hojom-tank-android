@@ -1,0 +1,13 @@
+name: iOS Simulator Build
+on:
+  push:
+    branches: [ios-version]
+    paths: ['ios/**', '.github/workflows/ios-build.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build iOS simulator app
+        run: xcodebuild -project ios/HojomTank.xcodeproj -scheme HojomTank -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
