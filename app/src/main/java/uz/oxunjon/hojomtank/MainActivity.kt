@@ -100,7 +100,7 @@ class GameView(activity: Activity) : View(activity) {
 
     private fun drawControls(c: Canvas) {
         val cy = h - 75f
-        p.color = 0x668FFFFFF.toInt()
+        p.color = 0x66888888.toInt()
         c.drawCircle(72f, cy, 34f, p); c.drawCircle(152f, cy, 34f, p)
         c.drawCircle(112f, cy-39f, 34f, p); c.drawCircle(112f, cy+39f, 34f, p)
         p.color = Color.WHITE; p.textSize = 24f
