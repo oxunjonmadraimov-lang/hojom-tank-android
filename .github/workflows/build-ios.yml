@@ -1,0 +1,30 @@
+name: Build Höjom Tank iOS
+on:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/build-ios.yml"
+  workflow_dispatch:
+
+jobs:
+  build-ios-simulator:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build iOS Simulator app
+        working-directory: ios
+        run: xcodebuild -project HojomTank.xcodeproj -scheme HojomTank -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - name: Package simulator build
+        run: |
+          cd ios/build/Build/Products/Debug-iphonesimulator
+          zip -r "$GITHUB_WORKSPACE/Hojom-Tank-iOS-Simulator.zip" "Höjom Tank.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hojom-Tank-iOS-Simulator
+          path: Hojom-Tank-iOS-Simulator.zip
+          if-no-files-found: error
