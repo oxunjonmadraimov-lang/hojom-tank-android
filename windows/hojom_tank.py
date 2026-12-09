@@ -4,7 +4,10 @@ import pygame
 
 pygame.init()
 WIDTH, HEIGHT = 1000, 700
-display = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+WINDOW_MIN_SIZE = (800, 560)
+windowed_size = (1280, 800)
+fullscreen = False
+display = pygame.display.set_mode(windowed_size, pygame.RESIZABLE)
 pygame.display.set_caption("HÖJOM TANK")
 screen = pygame.Surface((WIDTH, HEIGHT))
 _icon = pygame.Surface((64, 64), pygame.SRCALPHA)
@@ -21,6 +24,16 @@ def mouse_to_game():
     ox, oy = (dw - rw) // 2, (dh - rh) // 2
     mx, my = pygame.mouse.get_pos()
     return ((mx - ox) / scale, (my - oy) / scale)
+
+def toggle_fullscreen():
+    global display, fullscreen, windowed_size
+    if fullscreen:
+        display = pygame.display.set_mode(windowed_size, pygame.RESIZABLE)
+        fullscreen = False
+    else:
+        windowed_size = display.get_size()
+        display = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+        fullscreen = True
 
 def present():
     dw, dh = display.get_size()
@@ -192,9 +205,18 @@ while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
+        if event.type == pygame.VIDEORESIZE and not fullscreen:
+            new_size = (max(WINDOW_MIN_SIZE[0], event.w), max(WINDOW_MIN_SIZE[1], event.h))
+            if new_size != display.get_size():
+                display = pygame.display.set_mode(new_size, pygame.RESIZABLE)
+                windowed_size = new_size
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_F11:
-                pygame.display.toggle_fullscreen()
+                toggle_fullscreen()
+            if event.key == pygame.K_p and state == "playing":
+                state = "paused"
+            elif event.key == pygame.K_p and state == "paused":
+                state = "playing"
             if event.key == pygame.K_ESCAPE:
                 if state == "playing":
                     state = "paused"
