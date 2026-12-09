@@ -1,0 +1,270 @@
+import math
+import random
+import pygame
+
+pygame.init()
+WIDTH, HEIGHT = 1000, 700
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("HÖJOM TANK")
+clock = pygame.time.Clock()
+FONT = pygame.font.SysFont("arial", 24, bold=True)
+BIG = pygame.font.SysFont("arial", 58, bold=True)
+SMALL = pygame.font.SysFont("arial", 17)
+
+BG = (39, 57, 43)
+GRID = (48, 68, 51)
+WHITE = (238, 240, 226)
+GOLD = (244, 190, 65)
+GREEN = (93, 157, 75)
+RED = (191, 69, 57)
+BLUE = (77, 139, 190)
+
+def text(value, font, color, pos, center=True):
+    surf = font.render(str(value), True, color)
+    rect = surf.get_rect(center=pos) if center else surf.get_rect(topleft=pos)
+    screen.blit(surf, rect)
+
+def draw_background():
+    screen.fill(BG)
+    for x in range(0, WIDTH, 40):
+        pygame.draw.line(screen, GRID, (x, 0), (x, HEIGHT), 1)
+    for y in range(0, HEIGHT, 40):
+        pygame.draw.line(screen, GRID, (0, y), (WIDTH, y), 1)
+    # subtle ground markings
+    for i in range(18):
+        x = (i * 137 + 53) % WIDTH
+        y = (i * 89 + 27) % HEIGHT
+        pygame.draw.circle(screen, (43, 62, 46), (x, y), 2)
+
+def tank_surface(body, turret, angle, size=1.0):
+    w, h = int(48*size), int(58*size)
+    surf = pygame.Surface((w+24, h+24), pygame.SRCALPHA)
+    cx, cy = surf.get_width()//2, surf.get_height()//2
+    # tracks
+    pygame.draw.rect(surf, (25, 29, 26), (cx-w//2-5, cy-h//2, 10, h), border_radius=5)
+    pygame.draw.rect(surf, (25, 29, 26), (cx+w//2-5, cy-h//2, 10, h), border_radius=5)
+    for yy in range(cy-h//2+5, cy+h//2, 10):
+        pygame.draw.line(surf, (94, 98, 83), (cx-w//2-4, yy), (cx-w//2+3, yy), 2)
+        pygame.draw.line(surf, (94, 98, 83), (cx+w//2-3, yy), (cx+w//2+4, yy), 2)
+    pygame.draw.rect(surf, (20, 28, 22), (cx-w//2, cy-h//2+3, w, h-6), border_radius=9)
+    pygame.draw.rect(surf, body, (cx-w//2+4, cy-h//2+4, w-8, h-8), border_radius=8)
+    pygame.draw.ellipse(surf, turret, (cx-15*size, cy-17*size, 30*size, 34*size))
+    pygame.draw.rect(surf, (29, 34, 30), (cx-4*size, cy-h//2-13*size, 8*size, 31*size), border_radius=3)
+    pygame.draw.rect(surf, (170, 177, 153), (cx-2*size, cy-h//2-12*size, 4*size, 25*size), border_radius=2)
+    rotated = pygame.transform.rotate(surf, angle)
+    return rotated
+
+def draw_tank(x, y, angle, body, turret, size=1.0):
+    shadow = tank_surface((20, 24, 20), (20, 24, 20), angle, size)
+    image = tank_surface(body, turret, angle, size)
+    screen.blit(shadow, shadow.get_rect(center=(x+4, y+6)))
+    screen.blit(image, image.get_rect(center=(x, y)))
+
+def circle_hit(x, y, r, rect):
+    closest_x = max(rect.left, min(x, rect.right))
+    closest_y = max(rect.top, min(y, rect.bottom))
+    return (x-closest_x)**2 + (y-closest_y)**2 < r*r
+
+class Tank:
+    def __init__(self, x, y, enemy=False):
+        self.x, self.y = float(x), float(y)
+        self.enemy = enemy
+        self.angle = 0 if not enemy else 180
+        self.hp = 1
+        self.cooldown = random.randint(0, 40)
+        self.speed = 2.5 if enemy else 3.4
+        self.radius = 23
+
+    def update(self, walls, player=None):
+        if self.enemy and player:
+            dx, dy = player.x-self.x, player.y-self.y
+            self.angle = math.degrees(math.atan2(-dx, dy))
+            dist = math.hypot(dx, dy)
+            if dist > 190:
+                self.move(math.sin(math.radians(self.angle))*self.speed,
+                          -math.cos(math.radians(self.angle))*self.speed, walls)
+            self.cooldown -= 1
+            if self.cooldown <= 0 and dist < 520:
+                fire(self.x, self.y, self.angle, True)
+                self.cooldown = random.randint(65, 110)
+
+    def move(self, dx, dy, walls):
+        nx = max(35, min(WIDTH-35, self.x+dx))
+        if not any(circle_hit(nx, self.y, self.radius, w) for w in walls):
+            self.x = nx
+        ny = max(75, min(HEIGHT-35, self.y+dy))
+        if not any(circle_hit(self.x, ny, self.radius, w) for w in walls):
+            self.y = ny
+
+    def draw(self):
+        draw_tank(self.x, self.y, self.angle, (91, 151, 75) if not self.enemy else (166, 76, 60),
+                  (126, 183, 96) if not self.enemy else (205, 105, 76),
+                  1.0 if not self.enemy else 0.88)
+
+class Bullet:
+    def __init__(self, x, y, angle, enemy):
+        self.x, self.y = x, y
+        self.vx = -math.sin(math.radians(angle))*8.5
+        self.vy = math.cos(math.radians(angle))*8.5
+        self.enemy = enemy
+        self.life = 90
+
+    def update(self):
+        self.x += self.vx
+        self.y += self.vy
+        self.life -= 1
+
+def fire(x, y, angle, enemy=False):
+    bullets.append(Bullet(x, y, angle, enemy))
+
+def make_level(level):
+    walls = [
+        pygame.Rect(180, 150, 180, 24), pygame.Rect(640, 150, 180, 24),
+        pygame.Rect(180, 510, 180, 24), pygame.Rect(640, 510, 180, 24),
+        pygame.Rect(475, 235, 50, 230),
+    ]
+    crates = []
+    for _ in range(min(5+level, 12)):
+        for attempt in range(100):
+            r = pygame.Rect(random.randint(100, 850), random.randint(110, 580), 42, 42)
+            if not any(r.inflate(70,70).colliderect(w) for w in walls) and not r.colliderect(pygame.Rect(440, 550, 120, 100)):
+                crates.append(r)
+                break
+    enemies = [Tank(random.choice([100, 900]), random.randint(120, 570), True) for _ in range(min(2+level, 7))]
+    return walls, crates, enemies
+
+def reset():
+    global player, bullets, explosions, walls, crates, enemies, score, lives, level, fire_timer
+    score, lives, level, fire_timer = 0, 3, 1, 0
+    bullets, explosions = [], []
+    player = Tank(WIDTH//2, HEIGHT-95)
+    walls, crates, enemies = make_level(level)
+
+reset()
+state = "menu"
+running = True
+
+while running:
+    dt = clock.tick(60)
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                state = "menu" if state == "playing" else "playing"
+            if state in ("menu", "gameover", "won") and event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                reset()
+                state = "playing"
+            if state == "playing" and event.key == pygame.K_SPACE:
+                fire(player.x, player.y, player.angle)
+        if event.type == pygame.MOUSEBUTTONDOWN and state in ("menu", "gameover", "won"):
+            reset()
+            state = "playing"
+
+    draw_background()
+
+    if state == "menu":
+        # illustrated tank on title screen
+        draw_tank(WIDTH//2, 270, 0, GREEN, (137, 190, 95), 1.8)
+        text("HÖJOM TANK", BIG, GOLD, (WIDTH//2, 390))
+        text("TANK JANGI  •  WINDOWS", FONT, WHITE, (WIDTH//2, 445))
+        text("BOSHLASH  —  ENTER yoki sichqoncha", FONT, WHITE, (WIDTH//2, 525))
+        text("WASD / strelkalar: yurish     Sichqoncha: nishonga olish", SMALL, (210, 220, 200), (WIDTH//2, 585))
+        text("Chap tugma yoki SPACE: o‘q uzish     ESC: menyu", SMALL, (210, 220, 200), (WIDTH//2, 612))
+    elif state == "playing":
+        keys = pygame.key.get_pressed()
+        dx = (keys[pygame.K_d] or keys[pygame.K_RIGHT]) - (keys[pygame.K_a] or keys[pygame.K_LEFT])
+        dy = (keys[pygame.K_s] or keys[pygame.K_DOWN]) - (keys[pygame.K_w] or keys[pygame.K_UP])
+        if dx or dy:
+            length = math.hypot(dx, dy)
+            player.move(dx/length*player.speed, dy/length*player.speed, walls+crates)
+        mx, my = pygame.mouse.get_pos()
+        player.angle = math.degrees(math.atan2(-(mx-player.x), my-player.y))
+        mouse = pygame.mouse.get_pressed()
+        fire_timer -= 1
+        if mouse[0] and fire_timer <= 0:
+            fire(player.x, player.y, player.angle)
+            fire_timer = 8
+
+        # map objects
+        for w in walls:
+            pygame.draw.rect(screen, (86, 91, 78), w, border_radius=4)
+            pygame.draw.rect(screen, (125, 128, 108), w, 3, border_radius=4)
+        for c in crates:
+            pygame.draw.rect(screen, (105, 75, 43), c, border_radius=4)
+            pygame.draw.rect(screen, (164, 121, 72), c, 3, border_radius=4)
+            pygame.draw.line(screen, (66, 49, 32), c.topleft, c.bottomright, 4)
+            pygame.draw.line(screen, (66, 49, 32), c.topright, c.bottomleft, 4)
+
+        for enemy in enemies:
+            enemy.update(walls+crates, player)
+            enemy.draw()
+        player.draw()
+
+        for b in bullets[:]:
+            b.update()
+            hit = False
+            if b.life <= 0 or not (0 < b.x < WIDTH and 70 < b.y < HEIGHT):
+                bullets.remove(b)
+                continue
+            for c in crates[:]:
+                if c.collidepoint(b.x, b.y):
+                    crates.remove(c)
+                    bullets.remove(b)
+                    explosions.append([b.x,b.y,18])
+                    hit = True
+                    break
+            if hit: continue
+            if any(w.collidepoint(b.x,b.y) for w in walls):
+                bullets.remove(b)
+                continue
+            if b.enemy:
+                if math.hypot(b.x-player.x,b.y-player.y) < player.radius:
+                    bullets.remove(b)
+                    lives -= 1
+                    explosions.append([player.x,player.y,22])
+                    player.x, player.y = WIDTH//2, HEIGHT-95
+                    if lives <= 0: state = "gameover"
+                    continue
+            else:
+                target = next((e for e in enemies if math.hypot(b.x-e.x,b.y-e.y) < e.radius), None)
+                if target:
+                    enemies.remove(target)
+                    bullets.remove(b)
+                    score += 100
+                    explosions.append([target.x,target.y,24])
+                    continue
+            pygame.draw.circle(screen, (255, 220, 115) if not b.enemy else (255, 130, 95), (int(b.x),int(b.y)), 5)
+
+        for boom in explosions[:]:
+            x,y,life = boom
+            radius = max(2, 24-life)
+            pygame.draw.circle(screen, (245, 170, 55), (int(x),int(y)), radius, 3)
+            boom[2] -= 1
+            if boom[2] <= 0: explosions.remove(boom)
+
+        if not enemies:
+            level += 1
+            if level > 5:
+                state = "won"
+            else:
+                walls, crates, enemies = make_level(level)
+                player.x, player.y = WIDTH//2, HEIGHT-95
+                bullets.clear()
+
+        pygame.draw.rect(screen, (20, 27, 22), (0,0,WIDTH,64))
+        text("HÖJOM TANK", FONT, GOLD, (22,18), False)
+        text("BALL: "+str(score), FONT, WHITE, (390,18), False)
+        text("DARAJA: "+str(level)+"/5", FONT, WHITE, (620,18), False)
+        text("JON: "+"♥ "*lives, FONT, (245,95,83), (830,18), False)
+        text("ESC — menyu", SMALL, (210,220,200), (WIDTH-120, 43), False)
+    else:
+        title = "G‘ALABA!" if state == "won" else "O‘YIN TUGADI"
+        text(title, BIG, GOLD if state == "won" else RED, (WIDTH//2, 270))
+        text("Yakuniy ball: "+str(score), FONT, WHITE, (WIDTH//2, 355))
+        text("Qayta boshlash uchun ENTER yoki sichqonchani bosing", FONT, WHITE, (WIDTH//2, 440))
+        text("HÖJOM TANK", SMALL, (210,220,200), (WIDTH//2, 510))
+
+    pygame.display.flip()
+
+pygame.quit()
