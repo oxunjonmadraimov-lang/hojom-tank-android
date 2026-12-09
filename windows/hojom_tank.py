@@ -270,12 +270,14 @@ while running:
             pygame.draw.line(screen, (66, 49, 32), c.topright, c.bottomleft, 4)
 
         for enemy in enemies:
-            enemy.update(walls+crates, player)
+            if state == "playing":
+                enemy.update(walls+crates, player)
             enemy.draw()
         player.draw()
 
         for b in bullets[:]:
-            b.update()
+            if state == "playing":
+                b.update()
             hit = False
             if b.life <= 0 or not (0 < b.x < WIDTH and 70 < b.y < HEIGHT):
                 bullets.remove(b)
@@ -313,7 +315,8 @@ while running:
             x,y,life = boom
             radius = max(2, 24-life)
             pygame.draw.circle(screen, (245, 170, 55), (int(x),int(y)), radius, 3)
-            boom[2] -= 1
+            if state == "playing":
+                boom[2] -= 1
             if boom[2] <= 0: explosions.remove(boom)
 
         if not enemies:
