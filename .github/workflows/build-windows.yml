@@ -22,8 +22,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r windows/requirements.txt
           pip install pyinstaller
+      - name: Generate Windows app icon
+        run: python windows/create_icon.py
+      - name: Check Python syntax
+        run: python -m py_compile windows/hojom_tank.py windows/create_icon.py
       - name: Build Windows executable
-        run: pyinstaller --noconfirm --onefile --windowed --name Hojom-Tank windows/hojom_tank.py
+        run: pyinstaller --noconfirm --clean --onefile --windowed --icon windows/icon.ico --name Hojom-Tank windows/hojom_tank.py
       - name: Upload EXE
         uses: actions/upload-artifact@v4
         with:
