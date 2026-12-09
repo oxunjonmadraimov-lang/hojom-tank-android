@@ -11,8 +11,8 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\Hojom Tank
 DefaultGroupName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
-SetupIconFile=windows\icon.ico
-OutputDir=dist
+SetupIconFile=icon.ico
+OutputDir=..\dist
 OutputBaseFilename=Hojom-Tank-Setup
 Compression=lzma2
 SolidCompression=yes
@@ -24,7 +24,7 @@ PrivilegesRequired=admin
 Name: "desktopicon"; Description: "Ish stolida yorliq yaratish"; GroupDescription: "Qo‘shimcha yorliqlar:"; Flags: checkedonce
 
 [Files]
-Source: "dist\Hojom-Tank.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\Hojom-Tank.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\HÖJOM TANK"; Filename: "{app}\{#MyAppExeName}"
