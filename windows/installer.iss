@@ -4,7 +4,7 @@
 #define MyAppExeName "Hojom-Tank.exe"
 
 [Setup]
-AppId={{A74E24E1-6B83-4D27-9C19-HTANK2026}}
+AppId={{A74E24E1-6B83-4D27-9C19-A74E24E16B83}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
