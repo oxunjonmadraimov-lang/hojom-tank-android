@@ -4,8 +4,32 @@ import pygame
 
 pygame.init()
 WIDTH, HEIGHT = 1000, 700
-screen = pygame.display.set_mode((WIDTH, HEIGHT))
+display = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
 pygame.display.set_caption("HÖJOM TANK")
+screen = pygame.Surface((WIDTH, HEIGHT))
+_icon = pygame.Surface((64, 64), pygame.SRCALPHA)
+pygame.draw.rect(_icon, (20, 31, 25), (2, 2, 60, 60), border_radius=13)
+pygame.draw.rect(_icon, (91, 151, 75), (16, 17, 32, 36), border_radius=8)
+pygame.draw.rect(_icon, (28, 35, 29), (27, 5, 10, 34), border_radius=4)
+pygame.draw.ellipse(_icon, (137, 190, 95), (20, 20, 24, 24))
+pygame.display.set_icon(_icon)
+
+def mouse_to_game():
+    dw, dh = display.get_size()
+    scale = min(dw / WIDTH, dh / HEIGHT)
+    rw, rh = int(WIDTH * scale), int(HEIGHT * scale)
+    ox, oy = (dw - rw) // 2, (dh - rh) // 2
+    mx, my = pygame.mouse.get_pos()
+    return ((mx - ox) / scale, (my - oy) / scale)
+
+def present():
+    dw, dh = display.get_size()
+    scale = min(dw / WIDTH, dh / HEIGHT)
+    rw, rh = int(WIDTH * scale), int(HEIGHT * scale)
+    scaled = pygame.transform.smoothscale(screen, (rw, rh))
+    display.fill((5, 8, 6))
+    display.blit(scaled, ((dw - rw) // 2, (dh - rh) // 2))
+    pygame.display.flip()
 clock = pygame.time.Clock()
 FONT = pygame.font.SysFont("arial", 24, bold=True)
 BIG = pygame.font.SysFont("arial", 58, bold=True)
@@ -48,17 +72,25 @@ def tank_surface(body, turret, angle, size=1.0):
         pygame.draw.line(surf, (94, 98, 83), (cx+w//2-3, yy), (cx+w//2+4, yy), 2)
     pygame.draw.rect(surf, (20, 28, 22), (cx-w//2, cy-h//2+3, w, h-6), border_radius=9)
     pygame.draw.rect(surf, body, (cx-w//2+4, cy-h//2+4, w-8, h-8), border_radius=8)
-    pygame.draw.ellipse(surf, turret, (int(cx-15*size), int(cy-17*size), int(30*size), int(34*size)))
-    pygame.draw.rect(surf, (29, 34, 30), (int(cx-4*size), int(cy-h//2-13*size), int(8*size), int(31*size)), border_radius=3)
-    pygame.draw.rect(surf, (170, 177, 153), (int(cx-2*size), int(cy-h//2-12*size), int(4*size), int(25*size)), border_radius=2)
     rotated = pygame.transform.rotate(surf, angle)
     return rotated
 
-def draw_tank(x, y, angle, body, turret, size=1.0):
-    shadow = tank_surface((20, 24, 20), (20, 24, 20), angle, size)
-    image = tank_surface(body, turret, angle, size)
+def draw_tank(x, y, angle, body, turret, size=1.0, hull_angle=None):
+    if hull_angle is None:
+        hull_angle = angle
+    shadow = tank_surface((20, 24, 20), (20, 24, 20), hull_angle, size)
+    image = tank_surface(body, turret, hull_angle, size)
     screen.blit(shadow, shadow.get_rect(center=(x+4, y+6)))
     screen.blit(image, image.get_rect(center=(x, y)))
+    tw = int(70 * size)
+    turret_layer = pygame.Surface((tw, tw), pygame.SRCALPHA)
+    tc = tw // 2
+    pygame.draw.ellipse(turret_layer, (26, 34, 27), (tc-int(17*size), tc-int(18*size), int(34*size), int(36*size)))
+    pygame.draw.ellipse(turret_layer, turret, (tc-int(14*size), tc-int(15*size), int(28*size), int(30*size)))
+    pygame.draw.rect(turret_layer, (25, 31, 26), (tc-int(4*size), tc-int(34*size), int(8*size), int(38*size)), border_radius=3)
+    pygame.draw.rect(turret_layer, (178, 184, 160), (tc-int(2*size), tc-int(33*size), int(4*size), int(29*size)), border_radius=2)
+    turret_image = pygame.transform.rotate(turret_layer, angle)
+    screen.blit(turret_image, turret_image.get_rect(center=(x, y)))
 
 def circle_hit(x, y, r, rect):
     closest_x = max(rect.left, min(x, rect.right))
@@ -70,6 +102,7 @@ class Tank:
         self.x, self.y = float(x), float(y)
         self.enemy = enemy
         self.angle = 0 if not enemy else 180
+        self.hull_angle = self.angle
         self.hp = 1
         self.cooldown = random.randint(0, 40)
         self.speed = 2.5 if enemy else 3.4
@@ -89,6 +122,8 @@ class Tank:
                 self.cooldown = random.randint(65, 110)
 
     def move(self, dx, dy, walls):
+        if abs(dx) + abs(dy) > 0.001:
+            self.hull_angle = math.degrees(math.atan2(dx, -dy))
         nx = max(35, min(WIDTH-35, self.x+dx))
         if not any(circle_hit(nx, self.y, self.radius, w) for w in walls):
             self.x = nx
@@ -99,7 +134,7 @@ class Tank:
     def draw(self):
         draw_tank(self.x, self.y, self.angle, (91, 151, 75) if not self.enemy else (166, 76, 60),
                   (126, 183, 96) if not self.enemy else (205, 105, 76),
-                  1.0 if not self.enemy else 0.88)
+                  1.0 if not self.enemy else 0.88, self.hull_angle)
 
 class Bullet:
     def __init__(self, x, y, angle, enemy):
@@ -150,6 +185,8 @@ while running:
         if event.type == pygame.QUIT:
             running = False
         if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_F11:
+                pygame.display.toggle_fullscreen()
             if event.key == pygame.K_ESCAPE:
                 state = "menu" if state == "playing" else "playing"
             if state in ("menu", "gameover", "won") and event.key in (pygame.K_RETURN, pygame.K_SPACE):
@@ -170,7 +207,7 @@ while running:
         text("TANK JANGI  •  WINDOWS", FONT, WHITE, (WIDTH//2, 445))
         text("BOSHLASH  —  ENTER yoki sichqoncha", FONT, WHITE, (WIDTH//2, 525))
         text("WASD / strelkalar: yurish     Sichqoncha: nishonga olish", SMALL, (210, 220, 200), (WIDTH//2, 585))
-        text("Chap tugma yoki SPACE: o‘q uzish     ESC: menyu", SMALL, (210, 220, 200), (WIDTH//2, 612))
+        text("Chap tugma yoki SPACE: o‘q uzish     ESC: menyu     F11: fullscreen", SMALL, (210, 220, 200), (WIDTH//2, 612))
     elif state == "playing":
         keys = pygame.key.get_pressed()
         dx = (keys[pygame.K_d] or keys[pygame.K_RIGHT]) - (keys[pygame.K_a] or keys[pygame.K_LEFT])
@@ -178,7 +215,7 @@ while running:
         if dx or dy:
             length = math.hypot(dx, dy)
             player.move(dx/length*player.speed, dy/length*player.speed, walls+crates)
-        mx, my = pygame.mouse.get_pos()
+        mx, my = mouse_to_game()
         player.angle = math.degrees(math.atan2(mx-player.x, -(my-player.y)))
         mouse = pygame.mouse.get_pressed()
         fire_timer -= 1
@@ -265,6 +302,6 @@ while running:
         text("Qayta boshlash uchun ENTER yoki sichqonchani bosing", FONT, WHITE, (WIDTH//2, 440))
         text("HÖJOM TANK", SMALL, (210,220,200), (WIDTH//2, 510))
 
-    pygame.display.flip()
+    present()
 
 pygame.quit()
