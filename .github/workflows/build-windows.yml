@@ -1,0 +1,32 @@
+name: Build Höjom Tank for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "windows/**"
+      - ".github/workflows/build-windows.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r windows/requirements.txt
+          pip install pyinstaller
+      - name: Build Windows executable
+        run: pyinstaller --noconfirm --onefile --windowed --name Hojom-Tank windows/hojom_tank.py
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hojom-Tank-Windows
+          path: dist/Hojom-Tank.exe
+          if-no-files-found: error
