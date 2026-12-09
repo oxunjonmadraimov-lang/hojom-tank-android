@@ -48,9 +48,9 @@ def tank_surface(body, turret, angle, size=1.0):
         pygame.draw.line(surf, (94, 98, 83), (cx+w//2-3, yy), (cx+w//2+4, yy), 2)
     pygame.draw.rect(surf, (20, 28, 22), (cx-w//2, cy-h//2+3, w, h-6), border_radius=9)
     pygame.draw.rect(surf, body, (cx-w//2+4, cy-h//2+4, w-8, h-8), border_radius=8)
-    pygame.draw.ellipse(surf, turret, (cx-15*size, cy-17*size, 30*size, 34*size))
-    pygame.draw.rect(surf, (29, 34, 30), (cx-4*size, cy-h//2-13*size, 8*size, 31*size), border_radius=3)
-    pygame.draw.rect(surf, (170, 177, 153), (cx-2*size, cy-h//2-12*size, 4*size, 25*size), border_radius=2)
+    pygame.draw.ellipse(surf, turret, (int(cx-15*size), int(cy-17*size), int(30*size), int(34*size)))
+    pygame.draw.rect(surf, (29, 34, 30), (int(cx-4*size), int(cy-h//2-13*size), int(8*size), int(31*size)), border_radius=3)
+    pygame.draw.rect(surf, (170, 177, 153), (int(cx-2*size), int(cy-h//2-12*size), int(4*size), int(25*size)), border_radius=2)
     rotated = pygame.transform.rotate(surf, angle)
     return rotated
 
@@ -78,7 +78,7 @@ class Tank:
     def update(self, walls, player=None):
         if self.enemy and player:
             dx, dy = player.x-self.x, player.y-self.y
-            self.angle = math.degrees(math.atan2(-dx, dy))
+            self.angle = math.degrees(math.atan2(dx, -dy))
             dist = math.hypot(dx, dy)
             if dist > 190:
                 self.move(math.sin(math.radians(self.angle))*self.speed,
@@ -104,8 +104,8 @@ class Tank:
 class Bullet:
     def __init__(self, x, y, angle, enemy):
         self.x, self.y = x, y
-        self.vx = -math.sin(math.radians(angle))*8.5
-        self.vy = math.cos(math.radians(angle))*8.5
+        self.vx = math.sin(math.radians(angle))*8.5
+        self.vy = -math.cos(math.radians(angle))*8.5
         self.enemy = enemy
         self.life = 90
 
@@ -179,7 +179,7 @@ while running:
             length = math.hypot(dx, dy)
             player.move(dx/length*player.speed, dy/length*player.speed, walls+crates)
         mx, my = pygame.mouse.get_pos()
-        player.angle = math.degrees(math.atan2(-(mx-player.x), my-player.y))
+        player.angle = math.degrees(math.atan2(mx-player.x, -(my-player.y)))
         mouse = pygame.mouse.get_pressed()
         fire_timer -= 1
         if mouse[0] and fire_timer <= 0:
