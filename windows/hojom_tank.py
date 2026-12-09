@@ -48,6 +48,14 @@ def text(value, font, color, pos, center=True):
     rect = surf.get_rect(center=pos) if center else surf.get_rect(topleft=pos)
     screen.blit(surf, rect)
 
+def draw_button(label, rect, fill=(35, 48, 38), border=GOLD, font=FONT):
+    rect = pygame.Rect(rect)
+    pygame.draw.rect(screen, (12, 17, 14), rect.move(0, 4), border_radius=10)
+    pygame.draw.rect(screen, fill, rect, border_radius=10)
+    pygame.draw.rect(screen, border, rect, 2, border_radius=10)
+    text(label, font, WHITE, rect.center)
+    return rect
+
 def draw_background():
     screen.fill(BG)
     for x in range(0, WIDTH, 40):
@@ -188,40 +196,68 @@ while running:
             if event.key == pygame.K_F11:
                 pygame.display.toggle_fullscreen()
             if event.key == pygame.K_ESCAPE:
-                state = "menu" if state == "playing" else "playing"
-            if state in ("menu", "gameover", "won") and event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                if state == "playing":
+                    state = "paused"
+                elif state == "paused":
+                    state = "playing"
+                elif state in ("gameover", "won"):
+                    state = "menu"
+            if state == "menu" and event.key in (pygame.K_RETURN, pygame.K_SPACE):
                 reset()
                 state = "playing"
             if state == "playing" and event.key == pygame.K_SPACE:
                 fire(player.x, player.y, player.angle)
-        if event.type == pygame.MOUSEBUTTONDOWN and state in ("menu", "gameover", "won"):
-            reset()
-            state = "playing"
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            mx, my = mouse_to_game()
+            if state == "menu":
+                if pygame.Rect(350, 475, 300, 58).collidepoint(mx, my):
+                    reset()
+                    state = "playing"
+                elif pygame.Rect(350, 550, 300, 58).collidepoint(mx, my):
+                    running = False
+            elif state == "playing" and pygame.Rect(925, 5, 68, 54).collidepoint(mx, my):
+                state = "paused"
+            elif state == "paused":
+                if pygame.Rect(350, 330, 300, 54).collidepoint(mx, my):
+                    state = "playing"
+                elif pygame.Rect(350, 398, 300, 54).collidepoint(mx, my):
+                    state = "menu"
+                elif pygame.Rect(350, 466, 300, 54).collidepoint(mx, my):
+                    running = False
+            elif state in ("gameover", "won"):
+                if pygame.Rect(350, 420, 300, 54).collidepoint(mx, my):
+                    reset()
+                    state = "playing"
+                elif pygame.Rect(350, 488, 300, 54).collidepoint(mx, my):
+                    state = "menu"
+                elif pygame.Rect(350, 556, 300, 54).collidepoint(mx, my):
+                    running = False
 
     draw_background()
 
     if state == "menu":
         # illustrated tank on title screen
-        draw_tank(WIDTH//2, 270, 0, GREEN, (137, 190, 95), 1.8)
-        text("HÖJOM TANK", BIG, GOLD, (WIDTH//2, 390))
-        text("TANK JANGI  •  WINDOWS", FONT, WHITE, (WIDTH//2, 445))
-        text("BOSHLASH  —  ENTER yoki sichqoncha", FONT, WHITE, (WIDTH//2, 525))
-        text("WASD / strelkalar: yurish     Sichqoncha: nishonga olish", SMALL, (210, 220, 200), (WIDTH//2, 585))
-        text("Chap tugma yoki SPACE: o‘q uzish     ESC: menyu     F11: fullscreen", SMALL, (210, 220, 200), (WIDTH//2, 612))
-    elif state == "playing":
-        keys = pygame.key.get_pressed()
-        dx = (keys[pygame.K_d] or keys[pygame.K_RIGHT]) - (keys[pygame.K_a] or keys[pygame.K_LEFT])
-        dy = (keys[pygame.K_s] or keys[pygame.K_DOWN]) - (keys[pygame.K_w] or keys[pygame.K_UP])
-        if dx or dy:
-            length = math.hypot(dx, dy)
-            player.move(dx/length*player.speed, dy/length*player.speed, walls+crates)
-        mx, my = mouse_to_game()
-        player.angle = math.degrees(math.atan2(mx-player.x, -(my-player.y)))
-        mouse = pygame.mouse.get_pressed()
-        fire_timer -= 1
-        if mouse[0] and fire_timer <= 0:
-            fire(player.x, player.y, player.angle)
-            fire_timer = 8
+        draw_tank(WIDTH//2, 245, 0, GREEN, (137, 190, 95), 1.8)
+        text("HÖJOM TANK", BIG, GOLD, (WIDTH//2, 365))
+        text("TANK JANGI  •  WINDOWS EDITION", FONT, WHITE, (WIDTH//2, 420))
+        draw_button("O‘YINNI BOSHLASH", (350, 475, 300, 58))
+        draw_button("CHIQISH", (350, 550, 300, 58), fill=(58, 31, 29), border=RED)
+        text("WASD / strelkalar: yurish   •   Sichqoncha: nishonga olish", SMALL, (210, 220, 200), (WIDTH//2, 635))
+    elif state in ("playing", "paused"):
+        if state == "playing":
+            keys = pygame.key.get_pressed()
+            dx = (keys[pygame.K_d] or keys[pygame.K_RIGHT]) - (keys[pygame.K_a] or keys[pygame.K_LEFT])
+            dy = (keys[pygame.K_s] or keys[pygame.K_DOWN]) - (keys[pygame.K_w] or keys[pygame.K_UP])
+            if dx or dy:
+                length = math.hypot(dx, dy)
+                player.move(dx/length*player.speed, dy/length*player.speed, walls+crates)
+            mx, my = mouse_to_game()
+            player.angle = math.degrees(math.atan2(mx-player.x, -(my-player.y)))
+            mouse = pygame.mouse.get_pressed()
+            fire_timer -= 1
+            if mouse[0] and fire_timer <= 0:
+                fire(player.x, player.y, player.angle)
+                fire_timer = 8
 
         # map objects
         for w in walls:
@@ -294,13 +330,22 @@ while running:
         text("BALL: "+str(score), FONT, WHITE, (390,18), False)
         text("DARAJA: "+str(level)+"/5", FONT, WHITE, (620,18), False)
         text("JON: "+"♥ "*lives, FONT, (245,95,83), (830,18), False)
-        text("ESC — menyu", SMALL, (210,220,200), (WIDTH-120, 43), False)
+        draw_button("Ⅱ", (925, 5, 68, 54), fill=(35, 48, 38), border=GOLD, font=FONT)
+        if state == "paused":
+            shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+            shade.fill((0, 0, 0, 175))
+            screen.blit(shade, (0, 0))
+            text("O‘YIN PAUZADA", BIG, GOLD, (WIDTH//2, 245))
+            draw_button("DAVOM ETISH", (350, 330, 300, 54))
+            draw_button("BOSH MENYU", (350, 398, 300, 54))
+            draw_button("CHIQISH", (350, 466, 300, 54), fill=(58, 31, 29), border=RED)
     else:
         title = "G‘ALABA!" if state == "won" else "O‘YIN TUGADI"
         text(title, BIG, GOLD if state == "won" else RED, (WIDTH//2, 270))
         text("Yakuniy ball: "+str(score), FONT, WHITE, (WIDTH//2, 355))
-        text("Qayta boshlash uchun ENTER yoki sichqonchani bosing", FONT, WHITE, (WIDTH//2, 440))
-        text("HÖJOM TANK", SMALL, (210,220,200), (WIDTH//2, 510))
+        draw_button("QAYTA BOSHLASH", (350, 420, 300, 54))
+        draw_button("BOSH MENYU", (350, 488, 300, 54))
+        draw_button("CHIQISH", (350, 556, 300, 54), fill=(58, 31, 29), border=RED)
 
     present()
 
